@@ -88,7 +88,7 @@
     async function createRoom() {
       const res = await fetch('/create-room', { method: 'POST' });
       const { roomId } = await res.json();
-      window.location.href = `/room/${roomId}`;
+      window.location.href = `/room/${roomId}?host=1`;
     }
   </script>
 </body>
