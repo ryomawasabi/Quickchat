@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickChat - チャットルーム</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: #f0f2f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .modal {
+      background: white;
+      border-radius: 16px;
+      padding: 36px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .modal h2 { font-size: 20px; color: #333; margin-bottom: 8px; }
+    .modal p { color: #888; font-size: 14px; margin-bottom: 20px; }
+    .modal input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+    .modal input:focus { border-color: #667eea; }
+    .modal button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .header {
+      background: white;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .header h1 { font-size: 18px; color: #333; }
+    .share-btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .share-btn:hover { background: #5a6fd6; }
+    .share-btn.copied { background: #4caf50; }
+    .main { display: flex; flex: 1; overflow: hidden; }
+    .sidebar {
+      width: 180px;
+      background: white;
+      border-right: 1px solid #e8e8e8;
+      padding: 16px;
+    }
+    .sidebar h3 { font-size: 13px; color: #999; margin-bottom: 12px; }
+    .user-list { list-style: none; }
+    .user-list li {
+      padding: 6px 10px;
+      font-size: 14px;
+      color: #555;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .online-dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; }
+    .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.other {
+      align-self: flex-start;
+      background: white;
+      color: #333;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+    .msg-nickname { font-size: 12px; font-weight: 600; color: #667eea; margin-bottom: 2px; }
+    .msg.mine .msg-nickname { color: rgba(255,255,255,0.8); }
+    .msg-time { font-size: 11px; color: #aaa; margin-top: 4px; }
+    .msg.mine .msg-time { color: rgba(255,255,255,0.6); }
+    .msg.system { align-self: center; background: transparent; color: #999; font-size: 13px; }
+    .input-area {
+      background: white;
+      padding: 16px 20px;
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid #e8e8e8;
+    }
+    .input-area input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e8e8e8;
+      border-radius: 24px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input-area input:focus { border-color: #667eea; }
+    .send-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    @media (max-width: 600px) {
+      .sidebar { display: none; }
+      .msg { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="modal-overlay" id="nicknameModal">
+    <div class="modal">
+      <h2>ニックネームを入力</h2>
+      <p>チャットで表示される名前を設定してください</p>
+      <input type="text" id="nicknameInput" placeholder="ニックネーム" maxlength="20"
+        onkeydown="if(event.key==='Enter') joinChat()">
+      <button onclick="joinChat()">参加する</button>
+    </div>
+  </div>
+  <div class="header">
+    <h1>💬 QuickChat</h1>
+    <button class="share-btn" id="shareBtn" onclick="shareLink()">📋 URLをコピー</button>
+  </div>
+  <div class="main">
+    <div class="sidebar">
+      <h3>参加者</h3>
+      <ul class="user-list" id="userList"></ul>
+    </div>
+    <div class="chat-area">
+      <div class="messages" id="messages"></div>
+      <div class="input-area">
+        <input type="text" id="messageInput" placeholder="メッセージを入力..."
+          onkeydown="if(event.key==='Enter') sendMessage()" disabled>
+        <button class="send-btn" onclick="sendMessage()" id="sendBtn" disabled>➤</button>
+      </div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const roomId = window.location.pathname.split('/room/')[1];
+    const socket = io();
+    let myNickname = '';
+
+    function joinChat() {
+      const name = document.getElementById('nicknameInput').value.trim();
+      if (!name) return;
+      myNickname = name;
+      document.getElementById('nicknameModal').style.display = 'none';
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('messageInput').focus();
+      socket.emit('join-room', { roomId, nickname: myNickname });
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('send-message', { text });
+      input.value = '';
+      input.focus();
+    }
+
+    function shareLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btn = document.getElementById('shareBtn');
+        btn.classList.add('copied');
+        btn.textContent = '✓ コピーしました';
+        setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '📋 URLをコピー'; }, 2000);
+      });
+    }
+
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function formatTime(ts) { return new Date(ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }); }
+
+    function addMessage(msg) {
+      const c = document.getElementById('messages');
+      const el = document.createElement('div');
+      if (msg.type === 'system') {
+        el.className = 'msg system';
+        el.textContent = msg.text;
+      } else {
+        const isMine = msg.nickname === myNickname;
+        el.className = `msg ${isMine ? 'mine' : 'other'}`;
+        el.innerHTML = `<div class="msg-nickname">${escapeHtml(msg.nickname)}</div><div>${escapeHtml(msg.text)}</div><div class="msg-time">${formatTime(msg.timestamp)}</div>`;
+      }
+      c.appendChild(el);
+      c.scrollTop = c.scrollHeight;
+    }
+
+    socket.on('message-history', msgs => msgs.forEach(addMessage));
+    socket.on('message', msg => addMessage(msg));
+    socket.on('user-list', users => {
+      document.getElementById('userList').innerHTML = users.map(u => `<li><span class="online-dot"></span>${escapeHtml(u)}</li>`).join('');
+    });
+
+    document.getElementById('nicknameInput').focus();
+  </script>
+</body>
+</html>

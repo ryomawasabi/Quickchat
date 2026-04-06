@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickChat</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      background: white;
+      border-radius: 20px;
+      padding: 48px;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .logo { font-size: 48px; margin-bottom: 8px; }
+    h1 { font-size: 28px; color: #333; margin-bottom: 8px; }
+    .subtitle { color: #888; margin-bottom: 32px; font-size: 15px; }
+    .create-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 16px 48px;
+      font-size: 18px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .create-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(102,126,234,0.4);
+    }
+    .create-btn:active { transform: translateY(0); }
+    .divider { margin: 24px 0; color: #ccc; font-size: 14px; }
+    .how-it-works {
+      text-align: left;
+      background: #f8f9ff;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #555;
+    }
+    .step-num {
+      background: #667eea;
+      color: white;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">💬</div>
+    <h1>QuickChat</h1>
+    <p class="subtitle">URLを共有するだけで、すぐにチャットが始められます</p>
+    <button class="create-btn" onclick="createRoom()">チャットルームを作成</button>
+    <div class="divider">- 使い方 -</div>
+    <div class="how-it-works">
+      <div class="step"><span class="step-num">1</span>「チャットルームを作成」をクリック</div>
+      <div class="step"><span class="step-num">2</span>表示されたURLを相手に送る</div>
+      <div class="step"><span class="step-num">3</span>URLを開くだけでチャット開始！</div>
+    </div>
+  </div>
+  <script>
+    async function createRoom() {
+      const res = await fetch('/create-room', { method: 'POST' });
+      const { roomId } = await res.json();
+      window.location.href = `/room/${roomId}`;
+    }
+  </script>
+</body>
+</html>
